@@ -201,6 +201,13 @@ extern "C" ssize_t posix_spawn_bun(
         // just without proper job control.
         if (request->pty_slave_fd >= 0) {
             (void)ioctl(request->pty_slave_fd, TIOCSCTTY, 0);
+            // Set this process as the foreground process group for the terminal.
+            // This is required for the terminal line discipline to send signals
+            // (SIGINT, SIGTSTP, SIGQUIT) to this process when control characters
+            // (Ctrl+C, Ctrl+Z, Ctrl+\) are written to the PTY master.
+            // After setsid(), this process is already in its own process group
+            // (with pgid == pid), so we use getpid() as the process group ID.
+            (void)tcsetpgrp(request->pty_slave_fd, getpid());
         }
 
         int current_max_fd = 0;
